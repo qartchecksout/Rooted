@@ -1,14 +1,12 @@
 package com.rooted.dao;
 
 import com.rooted.model.Post;
-import com.rooted.util.DBUtil;
 
+import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,32 +14,35 @@ import java.util.List;
  * Data Access Object for forum posts/replies.
  * Maps to the `posts` table.
  */
-public class PostDAO {
+public class PostDAO extends BaseDAO {
+
+    public PostDAO() {
+        super();
+    }
+
+    public PostDAO(DataSource dataSource) {
+        super(dataSource);
+    }
 
     /**
-     * Inserts a new reply/post into a thread.
+     * Inserts a new reply/post into a thread using a pooled connection.
      */
     public boolean save(Post post) throws SQLException {
+        try (Connection conn = getConnection()) {
+            return save(conn, post);
+        }
+    }
+
+    /**
+     * Inserts a new reply/post using the caller-managed JDBC connection (for multi-step transactions).
+     */
+    public boolean save(Connection conn, Post post) throws SQLException {
         String sql = "INSERT INTO posts (thread_id, user_id, body) VALUES (?, ?, ?)";
-
-        try (Connection conn = DBUtil.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-
+        return executeInsertWithGeneratedKey(conn, sql, post, stmt -> {
             stmt.setInt(1, post.getThreadId());
             stmt.setInt(2, post.getUserId());
             stmt.setString(3, post.getBody());
-
-            int affectedRows = stmt.executeUpdate();
-            if (affectedRows > 0) {
-                try (ResultSet rs = stmt.getGeneratedKeys()) {
-                    if (rs.next()) {
-                        post.setId(rs.getInt(1));
-                    }
-                }
-                return true;
-            }
-        }
-        return false;
+        });
     }
 
     /**
@@ -56,7 +57,7 @@ public class PostDAO {
                      "WHERE p.thread_id = ? " +
                      "ORDER BY p.created_at ASC";
 
-        try (Connection conn = DBUtil.getConnection();
+        try (Connection conn = getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             stmt.setInt(1, threadId);
@@ -75,7 +76,7 @@ public class PostDAO {
     public int countByThreadId(int threadId) throws SQLException {
         String sql = "SELECT COUNT(*) FROM posts WHERE thread_id = ?";
 
-        try (Connection conn = DBUtil.getConnection();
+        try (Connection conn = getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             stmt.setInt(1, threadId);
@@ -95,11 +96,7 @@ public class PostDAO {
         post.setUserId(rs.getInt("user_id"));
         post.setBody(rs.getString("body"));
         post.setAuthorName(rs.getString("author_name"));
-
-        Timestamp ts = rs.getTimestamp("created_at");
-        if (ts != null) {
-            post.setCreatedAt(ts.toLocalDateTime());
-        }
+        post.setCreatedAt(readTimestamp(rs, "created_at"));
         return post;
     }
 }

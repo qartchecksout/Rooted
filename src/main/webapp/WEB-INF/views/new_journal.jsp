@@ -28,6 +28,7 @@
             </c:if>
 
             <form action="${pageContext.request.contextPath}/journals/new" method="POST" style="max-width: 700px; margin-top: 20px;">
+                <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                 <div class="form-group">
                     <label for="title">Journal Entry Title:</label>
                     <input type="text" id="title" name="title" class="form-control"

@@ -26,6 +26,7 @@
             </c:if>
 
             <form action="${pageContext.request.contextPath}/projects/new" method="POST" style="max-width: 650px; margin-top: 20px;">
+                <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                 <div class="form-group">
                     <label for="title">Project Title:</label>
                     <input type="text" id="title" name="title" class="form-control"

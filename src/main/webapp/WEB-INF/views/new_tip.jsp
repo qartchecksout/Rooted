@@ -27,8 +27,9 @@
                 </div>
             </c:if>
 
-            <form action="${pageContext.request.contextPath}/tips/new" method="POST" enctype="multipart/form-data"
+            <form action="${pageContext.request.contextPath}/tips/new?csrfToken=<c:out value='${sessionScope.csrfToken}'/>" method="POST" enctype="multipart/form-data"
                   style="max-width: 680px; margin-top: 20px;">
+                <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                 <div class="form-group">
                     <label for="title">Tip Title:</label>
                     <input type="text" id="title" name="title" class="form-control"

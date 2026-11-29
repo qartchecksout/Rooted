@@ -49,6 +49,7 @@
                 <div style="margin-top: 24px; padding-top: 14px; border-top: 1px dashed #c9c5b3;">
                     <a href="${pageContext.request.contextPath}/tips/edit?id=${tip.id}" class="btn btn-sm">Edit Tip</a>
                     <form action="${pageContext.request.contextPath}/tips/delete" method="POST" style="display: inline; margin-left: 8px;">
+                        <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                         <input type="hidden" name="id" value="${tip.id}">
                         <button type="submit" class="btn btn-danger btn-sm"
                                 onclick="return confirm('Delete this tip?');">Delete Tip</button>

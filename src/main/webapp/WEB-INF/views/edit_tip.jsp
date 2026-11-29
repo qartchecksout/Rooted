@@ -26,8 +26,9 @@
                 </div>
             </c:if>
 
-            <form action="${pageContext.request.contextPath}/tips/edit" method="POST" enctype="multipart/form-data"
+            <form action="${pageContext.request.contextPath}/tips/edit?csrfToken=<c:out value='${sessionScope.csrfToken}'/>" method="POST" enctype="multipart/form-data"
                   style="max-width: 680px; margin-top: 20px;">
+                <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                 <input type="hidden" name="id" value="${tip.id}">
 
                 <div class="form-group">

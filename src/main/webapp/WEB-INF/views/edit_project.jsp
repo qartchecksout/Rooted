@@ -25,6 +25,7 @@
             </c:if>
 
             <form action="${pageContext.request.contextPath}/projects/edit" method="POST" style="max-width: 650px; margin-top: 20px;">
+                <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                 <input type="hidden" name="id" value="${project.id}">
 
                 <div class="form-group">

@@ -44,6 +44,11 @@ public class AppBootstrapListener implements ServletContextListener {
         }
     }
 
+    @Override
+    public void contextDestroyed(ServletContextEvent sce) {
+        DBUtil.shutdown();
+    }
+
     private void createSchemaIfNeeded(Connection conn) throws SQLException {
         String[] ddlStatements = {
             "CREATE TABLE IF NOT EXISTS users (" +

@@ -55,6 +55,7 @@
                             <div style="margin-top: 10px;">
                                 <a href="${pageContext.request.contextPath}/projects/edit?id=${project.id}" class="btn btn-sm">Update Progress</a>
                                 <form action="${pageContext.request.contextPath}/projects/delete" method="POST" style="display: inline; margin-left: 8px;">
+                                    <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                                     <input type="hidden" name="id" value="${project.id}">
                                     <button type="submit" class="btn btn-danger btn-sm"
                                             onclick="return confirm('Delete this project?');">Delete</button>

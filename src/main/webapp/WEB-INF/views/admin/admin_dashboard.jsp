@@ -122,6 +122,7 @@
                             </c:if>
                             <p><c:out value="${tip.description}"/></p>
                             <form action="${pageContext.request.contextPath}/admin/moderate" method="POST" style="display: inline;">
+                                <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                                 <input type="hidden" name="tipId" value="${tip.id}">
                                 <button type="submit" name="decision" value="APPROVE" class="btn btn-sm">Approve</button>
                                 <button type="submit" name="decision" value="REJECT" class="btn btn-secondary btn-sm" style="margin-left: 6px;">Reject</button>
@@ -158,6 +159,7 @@
                             </td>
                             <td>
                                 <form action="${pageContext.request.contextPath}/admin/moderate" method="POST" style="display: inline;">
+                                    <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                                     <input type="hidden" name="tipId" value="${tip.id}">
                                     <c:if test="${tip.status ne 'APPROVED'}">
                                         <button type="submit" name="decision" value="APPROVE" class="btn btn-sm">Approve</button>
@@ -208,6 +210,7 @@
                                 <a href="${pageContext.request.contextPath}/admin/users/edit?id=${u.id}" class="btn btn-sm">Edit</a>
                                 <c:if test="${u.id != sessionScope.userId}">
                                     <form action="${pageContext.request.contextPath}/admin/users/delete" method="POST" style="display: inline; margin-left: 6px;">
+                                        <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                                         <input type="hidden" name="id" value="${u.id}">
                                         <button type="submit" class="btn btn-danger btn-sm"
                                                 onclick="return confirm('Delete user ${u.username}?');">Delete</button>
@@ -221,6 +224,7 @@
 
             <h3 style="margin-top: 24px;">Create New User Account</h3>
             <form action="${pageContext.request.contextPath}/admin/users/create" method="POST" style="max-width: 560px;">
+                <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                 <div class="form-group">
                     <label for="newUsername">Username:</label>
                     <input type="text" id="newUsername" name="username" class="form-control" required>
@@ -248,6 +252,7 @@
         <section id="settings">
             <h2>System Settings</h2>
             <form action="${pageContext.request.contextPath}/admin/settings" method="POST" style="max-width: 620px;">
+                <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                 <div class="form-group">
                     <label for="site_title">Platform Tagline / Title:</label>
                     <input type="text" id="site_title" name="site_title" class="form-control"

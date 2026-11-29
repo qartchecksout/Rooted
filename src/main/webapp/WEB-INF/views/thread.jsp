@@ -87,6 +87,7 @@
             <c:choose>
                 <c:when test="${not empty sessionScope.userId}">
                     <form action="${pageContext.request.contextPath}/reply" method="POST">
+                        <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                         <input type="hidden" name="threadId" value="${thread.id}">
                         <div class="form-group">
                             <label for="replyBody">Your Reply:</label>

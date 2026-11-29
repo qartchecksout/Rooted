@@ -5,7 +5,6 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
-import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -16,8 +15,8 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Filter that restricts /admin and /admin/* routes to authenticated ADMIN users.
+ * Mapped in web.xml before CsrfFilter.
  */
-@WebFilter(urlPatterns = {"/admin", "/admin/*"})
 public class AdminFilter implements Filter {
 
     @Override
@@ -43,6 +42,9 @@ public class AdminFilter implements Filter {
             return;
         }
 
+        response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+        response.setHeader("Pragma", "no-cache");
+        response.setDateHeader("Expires", 0);
         chain.doFilter(req, res);
     }
 }

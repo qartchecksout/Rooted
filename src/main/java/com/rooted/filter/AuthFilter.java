@@ -1,11 +1,12 @@
 package com.rooted.filter;
 
+import com.rooted.util.CsrfUtil;
+
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
-import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -16,12 +17,8 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Filter that protects routes requiring an authenticated member session.
- * If not logged in, redirects to /login with the intended redirect URL.
+ * Mapped in web.xml so it runs before CsrfFilter.
  */
-@WebFilter(urlPatterns = {"/threads/new", "/reply", "/journals/new", "/profile/edit",
-                          "/tips/new", "/tips/edit", "/tips/delete",
-                          "/projects", "/projects/new", "/projects/edit", "/projects/delete",
-                          "/dashboard"})
 public class AuthFilter implements Filter {
 
     @Override
@@ -35,6 +32,11 @@ public class AuthFilter implements Filter {
         boolean isLoggedIn = (session != null && session.getAttribute("userId") != null);
 
         if (isLoggedIn) {
+            CsrfUtil.getOrCreateToken(session);
+            // Prevent browser caching of authenticated pages/forms after logout
+            response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+            response.setHeader("Pragma", "no-cache");
+            response.setDateHeader("Expires", 0);
             chain.doFilter(req, res);
         } else {
             String uri = request.getRequestURI();

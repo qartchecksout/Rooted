@@ -28,6 +28,7 @@
             </c:if>
 
             <form action="${pageContext.request.contextPath}/profile/edit" method="POST" style="max-width: 600px; margin-top: 20px;">
+                <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                 <div class="form-group">
                     <label for="username">Username:</label>
                     <input type="text" id="username" class="form-control" value="<c:out value='${user.username}'/>" disabled

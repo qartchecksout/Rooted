@@ -84,6 +84,7 @@
                                     <td>
                                         <a href="${pageContext.request.contextPath}/tips/edit?id=${tip.id}" class="btn btn-sm">Edit</a>
                                         <form action="${pageContext.request.contextPath}/tips/delete" method="POST" style="display: inline;">
+                                            <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                                             <input type="hidden" name="id" value="${tip.id}">
                                             <button type="submit" class="btn btn-danger btn-sm"
                                                     onclick="return confirm('Delete this tip?');">Delete</button>

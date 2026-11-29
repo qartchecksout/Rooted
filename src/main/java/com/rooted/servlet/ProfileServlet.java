@@ -1,21 +1,18 @@
 package com.rooted.servlet;
 
-import com.rooted.dao.ForumThreadDAO;
-import com.rooted.dao.JournalDAO;
-import com.rooted.dao.UserDAO;
+import com.rooted.exception.DataAccessException;
 import com.rooted.model.ForumThread;
 import com.rooted.model.Journal;
 import com.rooted.model.User;
+import com.rooted.service.ProfileService;
+import com.rooted.service.ProfileServiceImpl;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,18 +20,24 @@ import java.util.Optional;
  * Controller for viewing a member's public profile, garden journals, and forum topics.
  */
 @WebServlet({"/profile", "/user"})
-public class ProfileServlet extends HttpServlet {
+public class ProfileServlet extends AbstractBaseServlet {
 
-    private final UserDAO userDAO = new UserDAO();
-    private final ForumThreadDAO threadDAO = new ForumThreadDAO();
-    private final JournalDAO journalDAO = new JournalDAO();
+    private final ProfileService profileService;
+
+    public ProfileServlet() {
+        this(new ProfileServiceImpl());
+    }
+
+    public ProfileServlet(ProfileService profileService) {
+        this.profileService = profileService;
+    }
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
         String idParam = request.getParameter("id");
-        int targetUserId = -1;
+        int targetUserId;
 
         if (idParam != null && !idParam.isEmpty()) {
             try {
@@ -44,31 +47,28 @@ public class ProfileServlet extends HttpServlet {
                 return;
             }
         } else {
-            // Default to current logged-in user if available
-            HttpSession session = request.getSession(false);
-            if (session != null && session.getAttribute("userId") != null) {
-                targetUserId = (Integer) session.getAttribute("userId");
+            Integer currentUserId = getAuthenticatedUserId(request);
+            if (currentUserId != null) {
+                targetUserId = currentUserId;
             } else {
-                response.sendRedirect(request.getContextPath() + "/members");
+                redirectTo(request, response, "/members");
                 return;
             }
         }
 
         try {
-            Optional<User> userOpt = userDAO.findById(targetUserId);
+            Optional<User> userOpt = profileService.findById(targetUserId);
             if (userOpt.isEmpty()) {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND, "Member not found.");
                 return;
             }
 
             User profileUser = userOpt.get();
-            List<ForumThread> userThreads = threadDAO.findByUserId(profileUser.getId());
-            List<Journal> userJournals = journalDAO.findByUserId(profileUser.getId());
+            List<ForumThread> userThreads = profileService.getMemberThreads(profileUser.getId());
+            List<Journal> userJournals = profileService.getMemberJournals(profileUser.getId());
 
-            HttpSession session = request.getSession(false);
-            boolean isOwnProfile = (session != null &&
-                    session.getAttribute("userId") != null &&
-                    (Integer) session.getAttribute("userId") == profileUser.getId());
+            Integer currentUserId = getAuthenticatedUserId(request);
+            boolean isOwnProfile = (currentUserId != null && currentUserId == profileUser.getId());
 
             request.setAttribute("profileUser", profileUser);
             request.setAttribute("userThreads", userThreads);
@@ -77,7 +77,7 @@ public class ProfileServlet extends HttpServlet {
 
             request.getRequestDispatcher("/WEB-INF/views/profile.jsp").forward(request, response);
 
-        } catch (SQLException e) {
+        } catch (DataAccessException e) {
             getServletContext().log("Database error in ProfileServlet", e);
             response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Failed to load member profile.");
         }

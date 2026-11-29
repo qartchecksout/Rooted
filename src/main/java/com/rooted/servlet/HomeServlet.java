@@ -1,18 +1,19 @@
 package com.rooted.servlet;
 
-import com.rooted.dao.ForumDAO;
-import com.rooted.dao.JournalDAO;
+import com.rooted.exception.DataAccessException;
 import com.rooted.model.Forum;
 import com.rooted.model.Journal;
+import com.rooted.service.ForumService;
+import com.rooted.service.ForumServiceImpl;
+import com.rooted.service.JournalService;
+import com.rooted.service.JournalServiceImpl;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.sql.SQLException;
 import java.util.List;
 
 /**
@@ -20,23 +21,32 @@ import java.util.List;
  * Queries active forums with live thread counts and recent garden journals.
  */
 @WebServlet({"/home", "/index"})
-public class HomeServlet extends HttpServlet {
+public class HomeServlet extends AbstractBaseServlet {
 
-    private final ForumDAO forumDAO = new ForumDAO();
-    private final JournalDAO journalDAO = new JournalDAO();
+    private final ForumService forumService;
+    private final JournalService journalService;
+
+    public HomeServlet() {
+        this(new ForumServiceImpl(), new JournalServiceImpl());
+    }
+
+    public HomeServlet(ForumService forumService, JournalService journalService) {
+        this.forumService = forumService;
+        this.journalService = journalService;
+    }
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
         try {
-            List<Forum> forums = forumDAO.findAll();
-            List<Journal> recentJournals = journalDAO.findAll(5);
+            List<Forum> forums = forumService.getAllForums();
+            List<Journal> recentJournals = journalService.getRecentJournals(5);
 
             request.setAttribute("forums", forums);
             request.setAttribute("recentJournals", recentJournals);
 
-        } catch (SQLException e) {
+        } catch (DataAccessException e) {
             getServletContext().log("Failed to load home data from database", e);
             request.setAttribute("error", "Unable to retrieve community data. Please check database connection.");
         }

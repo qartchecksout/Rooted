@@ -1,16 +1,16 @@
 package com.rooted.servlet;
 
-import com.rooted.dao.JournalDAO;
+import com.rooted.exception.DataAccessException;
 import com.rooted.model.Journal;
+import com.rooted.service.JournalService;
+import com.rooted.service.JournalServiceImpl;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,9 +18,17 @@ import java.util.Optional;
  * Controller for browsing community garden journals or viewing an individual entry.
  */
 @WebServlet({"/journals", "/journal"})
-public class JournalServlet extends HttpServlet {
+public class JournalServlet extends AbstractBaseServlet {
 
-    private final JournalDAO journalDAO = new JournalDAO();
+    private final JournalService journalService;
+
+    public JournalServlet() {
+        this(new JournalServiceImpl());
+    }
+
+    public JournalServlet(JournalService journalService) {
+        this.journalService = journalService;
+    }
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -30,9 +38,8 @@ public class JournalServlet extends HttpServlet {
 
         try {
             if (idParam != null && !idParam.isEmpty()) {
-                // View single journal entry
                 int journalId = Integer.parseInt(idParam);
-                Optional<Journal> journalOpt = journalDAO.findById(journalId);
+                Optional<Journal> journalOpt = journalService.findById(journalId);
 
                 if (journalOpt.isEmpty()) {
                     response.sendError(HttpServletResponse.SC_NOT_FOUND, "Garden journal entry not found.");
@@ -43,15 +50,14 @@ public class JournalServlet extends HttpServlet {
                 request.getRequestDispatcher("/WEB-INF/views/journal.jsp").forward(request, response);
 
             } else {
-                // View all community journals
-                List<Journal> journals = journalDAO.findAll(50);
+                List<Journal> journals = journalService.getRecentJournals(50);
                 request.setAttribute("journals", journals);
                 request.getRequestDispatcher("/WEB-INF/views/journals.jsp").forward(request, response);
             }
 
         } catch (NumberFormatException e) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid journal entry ID.");
-        } catch (SQLException e) {
+        } catch (DataAccessException e) {
             getServletContext().log("Database error in JournalServlet", e);
             response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Failed to load garden journals.");
         }

@@ -1,70 +1,74 @@
 package com.rooted.servlet;
 
-import com.rooted.dao.PostDAO;
-import com.rooted.model.Post;
+import com.rooted.exception.DataAccessException;
+import com.rooted.exception.ResourceNotFoundException;
+import com.rooted.exception.ValidationException;
+import com.rooted.service.ForumService;
+import com.rooted.service.ForumServiceImpl;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
-import java.sql.SQLException;
 
 /**
  * Controller for posting a reply to an existing discussion thread.
- * Protected by AuthFilter.
+ * Protected by AuthFilter and CsrfFilter.
  */
 @WebServlet("/reply")
-public class ReplyServlet extends HttpServlet {
+public class ReplyServlet extends AbstractBaseServlet {
 
-    private final PostDAO postDAO = new PostDAO();
+    private final ForumService forumService;
+
+    public ReplyServlet() {
+        this(new ForumServiceImpl());
+    }
+
+    public ReplyServlet(ForumService forumService) {
+        this.forumService = forumService;
+    }
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        response.sendRedirect(request.getContextPath() + "/forums");
+        redirectTo(request, response, "/forums");
     }
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
-        HttpSession session = request.getSession(false);
-        if (session == null || session.getAttribute("userId") == null) {
-            response.sendRedirect(request.getContextPath() + "/login");
+        Integer userId = getAuthenticatedUserId(request);
+        if (userId == null) {
+            redirectTo(request, response, "/login");
             return;
         }
 
-        int userId = (Integer) session.getAttribute("userId");
-        String threadIdStr = request.getParameter("threadId");
-        String body = request.getParameter("body");
+        String threadIdStr = trimParam(request, "threadId");
+        String body = trimParam(request, "body");
 
-        body = (body != null) ? body.trim() : "";
-
-        if (threadIdStr == null || threadIdStr.isEmpty()) {
-            response.sendRedirect(request.getContextPath() + "/forums");
+        if (threadIdStr.isEmpty()) {
+            redirectTo(request, response, "/forums");
             return;
         }
 
         try {
             int threadId = Integer.parseInt(threadIdStr);
-
             if (body.isEmpty()) {
-                response.sendRedirect(request.getContextPath() + "/threads?id=" + threadId);
+                redirectTo(request, response, "/threads?id=" + threadId);
                 return;
             }
 
-            Post post = new Post(threadId, userId, body);
-            postDAO.save(post);
+            forumService.addReply(threadId, userId, body);
+            redirectTo(request, response, "/threads?id=" + threadId);
 
-            response.sendRedirect(request.getContextPath() + "/threads?id=" + threadId);
-
-        } catch (NumberFormatException e) {
-            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid thread ID.");
-        } catch (SQLException e) {
+        } catch (NumberFormatException | ValidationException e) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid thread ID or reply.");
+        } catch (ResourceNotFoundException e) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND, e.getMessage());
+        } catch (DataAccessException e) {
             getServletContext().log("Failed to save post reply", e);
             response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Database error saving reply.");
         }

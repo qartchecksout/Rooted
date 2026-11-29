@@ -1,13 +1,12 @@
 package com.rooted.dao;
 
 import com.rooted.model.Forum;
-import com.rooted.util.DBUtil;
 
+import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -16,7 +15,15 @@ import java.util.Optional;
  * Data Access Object for Forum boards.
  * Maps to the `forums` table and computes thread counts.
  */
-public class ForumDAO {
+public class ForumDAO extends BaseDAO {
+
+    public ForumDAO() {
+        super();
+    }
+
+    public ForumDAO(DataSource dataSource) {
+        super(dataSource);
+    }
 
     /**
      * Retrieves all forums along with the computed count of threads in each forum.
@@ -30,7 +37,7 @@ public class ForumDAO {
                      "GROUP BY f.id, f.name, f.slug, f.description, f.created_at " +
                      "ORDER BY f.id ASC";
 
-        try (Connection conn = DBUtil.getConnection();
+        try (Connection conn = getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
 
@@ -52,7 +59,7 @@ public class ForumDAO {
                      "WHERE f.id = ? " +
                      "GROUP BY f.id, f.name, f.slug, f.description, f.created_at";
 
-        try (Connection conn = DBUtil.getConnection();
+        try (Connection conn = getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             stmt.setInt(1, id);
@@ -76,7 +83,7 @@ public class ForumDAO {
                      "WHERE f.slug = ? " +
                      "GROUP BY f.id, f.name, f.slug, f.description, f.created_at";
 
-        try (Connection conn = DBUtil.getConnection();
+        try (Connection conn = getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             stmt.setString(1, slug);
@@ -96,11 +103,7 @@ public class ForumDAO {
         forum.setSlug(rs.getString("slug"));
         forum.setDescription(rs.getString("description"));
         forum.setThreadCount(rs.getInt("thread_count"));
-
-        Timestamp ts = rs.getTimestamp("created_at");
-        if (ts != null) {
-            forum.setCreatedAt(ts.toLocalDateTime());
-        }
+        forum.setCreatedAt(readTimestamp(rs, "created_at"));
         return forum;
     }
 }

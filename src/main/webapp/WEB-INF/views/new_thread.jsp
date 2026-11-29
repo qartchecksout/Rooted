@@ -48,6 +48,7 @@
             </c:if>
 
             <form action="${pageContext.request.contextPath}/threads/new" method="POST" style="max-width: 650px; margin-top: 20px;">
+                <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                 <div class="form-group">
                     <label for="forumId">Discussion Board:</label>
                     <select id="forumId" name="forumId" class="form-control" required>

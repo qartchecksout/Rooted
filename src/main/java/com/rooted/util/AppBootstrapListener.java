@@ -1,14 +1,17 @@
 package com.rooted.util;
 
+import com.rooted.dao.SettingDAO;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
 
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Map;
 
 /**
  * Automatically initializes the database schema and starter data when the
@@ -24,8 +27,17 @@ public class AppBootstrapListener implements ServletContextListener {
 
         try (Connection conn = DBUtil.getConnection()) {
             createSchemaIfNeeded(conn);
+            ensureColumnExists(conn, "users", "role", "VARCHAR(20) NOT NULL DEFAULT 'GARDENER'");
+            ensureColumnExists(conn, "users", "preferences", "VARCHAR(255) DEFAULT NULL");
             seedForumsIfEmpty(conn);
-            seedStarterContentIfNoUsers(conn);
+            ensureAdminExists(conn);
+            seedStarterContentIfNoGardeners(conn);
+            seedDefaultSettings(conn);
+
+            // Load system settings into ServletContext for global site customization
+            Map<String, String> settings = new SettingDAO().findAllAsMap();
+            sce.getServletContext().setAttribute("siteTitle", settings.getOrDefault("site_title", "Rooted — A Gardening Community"));
+            sce.getServletContext().setAttribute("communityNotice", settings.getOrDefault("community_notice", ""));
         } catch (SQLException e) {
             sce.getServletContext().log("[Rooted] Failed to initialize database schema", e);
             System.err.println("[Rooted] Database bootstrap error: " + e.getMessage());
@@ -40,6 +52,8 @@ public class AppBootstrapListener implements ServletContextListener {
             "    email         VARCHAR(150) NOT NULL UNIQUE," +
             "    password_hash VARCHAR(255) NOT NULL," +
             "    bio           TEXT         DEFAULT NULL," +
+            "    preferences   VARCHAR(255) DEFAULT NULL," +
+            "    role          VARCHAR(20)  NOT NULL DEFAULT 'GARDENER'," +
             "    created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP," +
             "    PRIMARY KEY (id)" +
             ")",
@@ -83,6 +97,49 @@ public class AppBootstrapListener implements ServletContextListener {
             "    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP," +
             "    PRIMARY KEY (id)," +
             "    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE" +
+            ")",
+
+            "CREATE TABLE IF NOT EXISTS tips (" +
+            "    id          INT          NOT NULL AUTO_INCREMENT," +
+            "    user_id     INT          NOT NULL," +
+            "    title       VARCHAR(255) NOT NULL," +
+            "    description TEXT         NOT NULL," +
+            "    photo_url   VARCHAR(500) DEFAULT NULL," +
+            "    status      VARCHAR(20)  NOT NULL DEFAULT 'PENDING'," +
+            "    created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP," +
+            "    PRIMARY KEY (id)," +
+            "    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE" +
+            ")",
+
+            "CREATE TABLE IF NOT EXISTS projects (" +
+            "    id               INT          NOT NULL AUTO_INCREMENT," +
+            "    user_id          INT          NOT NULL," +
+            "    title            VARCHAR(255) NOT NULL," +
+            "    description      TEXT         NOT NULL," +
+            "    progress_percent INT          NOT NULL DEFAULT 0," +
+            "    status           VARCHAR(50)  NOT NULL DEFAULT 'In Progress'," +
+            "    created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP," +
+            "    updated_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP," +
+            "    PRIMARY KEY (id)," +
+            "    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE" +
+            ")",
+
+            "CREATE TABLE IF NOT EXISTS settings (" +
+            "    id            INT          NOT NULL AUTO_INCREMENT," +
+            "    setting_key   VARCHAR(100) NOT NULL UNIQUE," +
+            "    setting_value TEXT         DEFAULT NULL," +
+            "    updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP," +
+            "    PRIMARY KEY (id)" +
+            ")",
+
+            "CREATE TABLE IF NOT EXISTS activity_logs (" +
+            "    id         INT          NOT NULL AUTO_INCREMENT," +
+            "    user_id    INT          DEFAULT NULL," +
+            "    username   VARCHAR(50)  NOT NULL," +
+            "    action     VARCHAR(100) NOT NULL," +
+            "    details    VARCHAR(500) DEFAULT NULL," +
+            "    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP," +
+            "    PRIMARY KEY (id)" +
             ")"
         };
 
@@ -90,6 +147,28 @@ public class AppBootstrapListener implements ServletContextListener {
             for (String ddl : ddlStatements) {
                 stmt.execute(ddl);
             }
+        }
+    }
+
+    /**
+     * Cross-DB safe column migration (MySQL 8 does not support ADD COLUMN IF NOT EXISTS).
+     */
+    private void ensureColumnExists(Connection conn, String table, String column, String definition)
+            throws SQLException {
+        DatabaseMetaData meta = conn.getMetaData();
+        String catalog = conn.getCatalog();
+        try (ResultSet cols = meta.getColumns(catalog, null, table, column)) {
+            if (cols.next()) {
+                return;
+            }
+        }
+        try (ResultSet colsUpper = meta.getColumns(catalog, null, table.toUpperCase(), column.toUpperCase())) {
+            if (colsUpper.next()) {
+                return;
+            }
+        }
+        try (Statement stmt = conn.createStatement()) {
+            stmt.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition);
         }
     }
 
@@ -119,23 +198,59 @@ public class AppBootstrapListener implements ServletContextListener {
         System.out.println("[Rooted] Seeded default discussion boards.");
     }
 
-    private void seedStarterContentIfNoUsers(Connection conn) throws SQLException {
+    private void ensureAdminExists(Connection conn) throws SQLException {
         try (Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM users")) {
+             ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM users WHERE role = 'ADMIN'")) {
             if (rs.next() && rs.getInt(1) > 0) {
                 return;
             }
         }
 
-        // Create a starter community member so a brand-new clone has real clickable threads & journals
+        // Check if 'admin' username already exists (e.g., before role migration)
+        try (PreparedStatement check = conn.prepareStatement("SELECT id FROM users WHERE username = 'admin'")) {
+            try (ResultSet rs = check.executeQuery()) {
+                if (rs.next()) {
+                    try (PreparedStatement upd = conn.prepareStatement("UPDATE users SET role = 'ADMIN' WHERE id = ?")) {
+                        upd.setInt(1, rs.getInt(1));
+                        upd.executeUpdate();
+                    }
+                    return;
+                }
+            }
+        }
+
+        String adminHash = PasswordUtil.hashPassword("admin123");
+        String insertAdmin = "INSERT INTO users (username, email, password_hash, bio, preferences, role) VALUES (?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(insertAdmin)) {
+            ps.setString(1, "admin");
+            ps.setString(2, "admin@rooted.garden");
+            ps.setString(3, adminHash);
+            ps.setString(4, "Platform administrator overseeing community discussions, tips, and settings.");
+            ps.setString(5, "Moderation & System Administration");
+            ps.setString(6, "ADMIN");
+            ps.executeUpdate();
+        }
+        System.out.println("[Rooted] Seeded admin account (admin / admin123).");
+    }
+
+    private void seedStarterContentIfNoGardeners(Connection conn) throws SQLException {
+        try (Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM users WHERE role <> 'ADMIN'")) {
+            if (rs.next() && rs.getInt(1) > 0) {
+                return;
+            }
+        }
+
         int userId = -1;
         String demoHash = PasswordUtil.hashPassword("garden123");
-        String insertUser = "INSERT INTO users (username, email, password_hash, bio) VALUES (?, ?, ?, ?)";
+        String insertUser = "INSERT INTO users (username, email, password_hash, bio, preferences, role) VALUES (?, ?, ?, ?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(insertUser, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, "FernAndFound");
             ps.setString(2, "fern@rooted.garden");
             ps.setString(3, demoHash);
             ps.setString(4, "Balcony cherry tomatoes, basil pots, and learning something new every season.");
+            ps.setString(5, "Container & Balcony Gardening · Organic Compost");
+            ps.setString(6, "GARDENER");
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -188,6 +303,69 @@ public class AppBootstrapListener implements ServletContextListener {
             ps.executeUpdate();
         }
 
+        // Seed 1 approved tip + 1 pending tip so moderation queue can be demonstrated immediately
+        String insertTip = "INSERT INTO tips (user_id, title, description, status) VALUES (?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(insertTip)) {
+            ps.setInt(1, userId);
+            ps.setString(2, "Coffee Grounds as Gentle Fertiliser");
+            ps.setString(3, "Used coffee grounds add organic matter and mild nitrogen for acid-loving plants like tomatoes, roses, and blueberries. Sprinkle a thin layer around the soil base and water in.");
+            ps.setString(4, "APPROVED");
+            ps.executeUpdate();
+
+            ps.setInt(1, userId);
+            ps.setString(2, "Cinnamon Powder to Prevent Seedling Damping-Off");
+            ps.setString(3, "Lightly dusting seed-starting trays with ground cinnamon helps deter fungal damping-off naturally without harsh chemicals.");
+            ps.setString(4, "PENDING");
+            ps.executeUpdate();
+        }
+
+        String insertProject = "INSERT INTO projects (user_id, title, description, progress_percent, status) VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(insertProject)) {
+            ps.setInt(1, userId);
+            ps.setString(2, "Balcony Tomato & Basil Station");
+            ps.setString(3, "Setting up a sunny railing grow station with two cherry tomato plants, companion basil, and drip bottles.");
+            ps.setInt(4, 65);
+            ps.setString(5, "In Progress");
+            ps.executeUpdate();
+        }
+
+        String insertLog = "INSERT INTO activity_logs (user_id, username, action, details) VALUES (?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(insertLog)) {
+            ps.setInt(1, userId);
+            ps.setString(2, "FernAndFound");
+            ps.setString(3, "TIP_SUBMITTED");
+            ps.setString(4, "Submitted tip 'Cinnamon Powder to Prevent Seedling Damping-Off' for moderation.");
+            ps.executeUpdate();
+        }
+
         System.out.println("[Rooted] Seeded starter gardener (FernAndFound / garden123) and welcome posts.");
+    }
+
+    private void seedDefaultSettings(Connection conn) throws SQLException {
+        String[][] defaults = {
+            {"site_title",           "Rooted — A Gardening Community"},
+            {"registration_open",    "true"},
+            {"require_tip_approval", "true"},
+            {"community_notice",     "Everyone starts somewhere. Be kind, stay curious, and help someone else's garden grow."}
+        };
+        String checkSql = "SELECT COUNT(*) FROM settings WHERE setting_key = ?";
+        String insertSql = "INSERT INTO settings (setting_key, setting_value) VALUES (?, ?)";
+
+        for (String[] kv : defaults) {
+            boolean exists = false;
+            try (PreparedStatement check = conn.prepareStatement(checkSql)) {
+                check.setString(1, kv[0]);
+                try (ResultSet rs = check.executeQuery()) {
+                    exists = rs.next() && rs.getInt(1) > 0;
+                }
+            }
+            if (!exists) {
+                try (PreparedStatement ins = conn.prepareStatement(insertSql)) {
+                    ins.setString(1, kv[0]);
+                    ins.setString(2, kv[1]);
+                    ins.executeUpdate();
+                }
+            }
+        }
     }
 }

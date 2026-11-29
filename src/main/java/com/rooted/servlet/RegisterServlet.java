@@ -1,5 +1,7 @@
 package com.rooted.servlet;
 
+import com.rooted.dao.ActivityLogDAO;
+import com.rooted.dao.SettingDAO;
 import com.rooted.dao.UserDAO;
 import com.rooted.model.User;
 import com.rooted.util.PasswordUtil;
@@ -27,6 +29,8 @@ public class RegisterServlet extends HttpServlet {
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9+_.-]+@(.+)$");
 
     private final UserDAO userDAO = new UserDAO();
+    private final SettingDAO settingDAO = new SettingDAO();
+    private final ActivityLogDAO logDAO = new ActivityLogDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -39,12 +43,22 @@ public class RegisterServlet extends HttpServlet {
             return;
         }
 
+        if (!"true".equalsIgnoreCase(settingDAO.getValue("registration_open", "true"))) {
+            request.setAttribute("error", "New registrations are currently paused by an administrator.");
+        }
+
         request.getRequestDispatcher("/WEB-INF/views/register.jsp").forward(request, response);
     }
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+
+        if (!"true".equalsIgnoreCase(settingDAO.getValue("registration_open", "true"))) {
+            request.setAttribute("error", "New registrations are currently paused by an administrator.");
+            request.getRequestDispatcher("/WEB-INF/views/register.jsp").forward(request, response);
+            return;
+        }
 
         String username = request.getParameter("username");
         String email = request.getParameter("email");
@@ -119,8 +133,11 @@ public class RegisterServlet extends HttpServlet {
             session.setAttribute("userId", newUser.getId());
             session.setAttribute("username", newUser.getUsername());
             session.setAttribute("email", newUser.getEmail());
+            session.setAttribute("role", "GARDENER");
 
-            response.sendRedirect(request.getContextPath() + "/");
+            logDAO.log(newUser.getId(), newUser.getUsername(), "USER_REGISTERED", "Joined the Rooted community.");
+
+            response.sendRedirect(request.getContextPath() + "/dashboard");
 
         } catch (SQLException e) {
             getServletContext().log("Database error during registration", e);

@@ -18,7 +18,10 @@ import java.nio.charset.StandardCharsets;
  * Filter that protects routes requiring an authenticated member session.
  * If not logged in, redirects to /login with the intended redirect URL.
  */
-@WebFilter(urlPatterns = {"/threads/new", "/reply", "/journals/new", "/profile/edit"})
+@WebFilter(urlPatterns = {"/threads/new", "/reply", "/journals/new", "/profile/edit",
+                          "/tips/new", "/tips/edit", "/tips/delete",
+                          "/projects", "/projects/new", "/projects/edit", "/projects/delete",
+                          "/dashboard"})
 public class AuthFilter implements Filter {
 
     @Override

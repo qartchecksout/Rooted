@@ -19,16 +19,8 @@ import java.util.Optional;
  */
 public class UserDAO {
 
-    /**
-     * Persists a new User record into the database.
-     * Sets the generated ID and timestamp back on the user object.
-     *
-     * @param user the user to save
-     * @return true if inserted successfully
-     * @throws SQLException on database error
-     */
     public boolean save(User user) throws SQLException {
-        String sql = "INSERT INTO users (username, email, password_hash, bio) VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO users (username, email, password_hash, bio, preferences, role) VALUES (?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -37,6 +29,8 @@ public class UserDAO {
             stmt.setString(2, user.getEmail());
             stmt.setString(3, user.getPasswordHash());
             stmt.setString(4, user.getBio());
+            stmt.setString(5, user.getPreferences());
+            stmt.setString(6, user.getRole() != null ? user.getRole() : "GARDENER");
 
             int affectedRows = stmt.executeUpdate();
             if (affectedRows > 0) {
@@ -51,11 +45,8 @@ public class UserDAO {
         return false;
     }
 
-    /**
-     * Finds a User by their primary key.
-     */
     public Optional<User> findById(int id) throws SQLException {
-        String sql = "SELECT id, username, email, password_hash, bio, created_at FROM users WHERE id = ?";
+        String sql = "SELECT id, username, email, password_hash, bio, preferences, role, created_at FROM users WHERE id = ?";
 
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -70,11 +61,8 @@ public class UserDAO {
         return Optional.empty();
     }
 
-    /**
-     * Finds a User by their username (case-insensitive in default MySQL collations).
-     */
     public Optional<User> findByUsername(String username) throws SQLException {
-        String sql = "SELECT id, username, email, password_hash, bio, created_at FROM users WHERE username = ?";
+        String sql = "SELECT id, username, email, password_hash, bio, preferences, role, created_at FROM users WHERE username = ?";
 
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -89,11 +77,8 @@ public class UserDAO {
         return Optional.empty();
     }
 
-    /**
-     * Finds a User by email address.
-     */
     public Optional<User> findByEmail(String email) throws SQLException {
-        String sql = "SELECT id, username, email, password_hash, bio, created_at FROM users WHERE email = ?";
+        String sql = "SELECT id, username, email, password_hash, bio, preferences, role, created_at FROM users WHERE email = ?";
 
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -108,12 +93,9 @@ public class UserDAO {
         return Optional.empty();
     }
 
-    /**
-     * Returns a list of all registered members ordered by registration date.
-     */
     public List<User> findAll() throws SQLException {
         List<User> users = new ArrayList<>();
-        String sql = "SELECT id, username, email, password_hash, bio, created_at FROM users ORDER BY created_at DESC";
+        String sql = "SELECT id, username, email, password_hash, bio, preferences, role, created_at FROM users ORDER BY created_at DESC";
 
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql);
@@ -126,17 +108,55 @@ public class UserDAO {
         return users;
     }
 
-    /**
-     * Updates a user's bio.
-     */
     public boolean updateBio(int userId, String bio) throws SQLException {
         String sql = "UPDATE users SET bio = ? WHERE id = ?";
-
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-
             stmt.setString(1, bio);
             stmt.setInt(2, userId);
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
+    public boolean updateProfile(int userId, String bio, String preferences) throws SQLException {
+        String sql = "UPDATE users SET bio = ?, preferences = ? WHERE id = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, bio);
+            stmt.setString(2, preferences);
+            stmt.setInt(3, userId);
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
+    public boolean updateRole(int userId, String role) throws SQLException {
+        String sql = "UPDATE users SET role = ? WHERE id = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, role);
+            stmt.setInt(2, userId);
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
+    public boolean updateUserByAdmin(int userId, String username, String email, String role, String bio) throws SQLException {
+        String sql = "UPDATE users SET username = ?, email = ?, role = ?, bio = ? WHERE id = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, username);
+            stmt.setString(2, email);
+            stmt.setString(3, role);
+            stmt.setString(4, bio);
+            stmt.setInt(5, userId);
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
+    public boolean delete(int userId) throws SQLException {
+        String sql = "DELETE FROM users WHERE id = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, userId);
             return stmt.executeUpdate() > 0;
         }
     }
@@ -148,6 +168,8 @@ public class UserDAO {
         user.setEmail(rs.getString("email"));
         user.setPasswordHash(rs.getString("password_hash"));
         user.setBio(rs.getString("bio"));
+        user.setPreferences(rs.getString("preferences"));
+        user.setRole(rs.getString("role") != null ? rs.getString("role") : "GARDENER");
 
         Timestamp ts = rs.getTimestamp("created_at");
         if (ts != null) {

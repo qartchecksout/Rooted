@@ -28,29 +28,7 @@
 </head>
 <body>
 
-    <header>
-        <h1>rooted<span>.garden</span></h1>
-        <p>A little corner of the internet where things grow.</p>
-
-        <nav>
-            <a href="${pageContext.request.contextPath}/home">Home</a>
-            <a href="${pageContext.request.contextPath}/forums">Discussions</a>
-            <a href="${pageContext.request.contextPath}/journals">Garden Journals</a>
-            <a href="${pageContext.request.contextPath}/members">Members</a>
-            <c:choose>
-                <c:when test="${not empty sessionScope.userId}">
-                    <a href="${pageContext.request.contextPath}/profile?id=${sessionScope.userId}">
-                        ${isOwnProfile ? '<strong>My Profile</strong>' : 'My Profile'}
-                    </a>
-                    <a href="${pageContext.request.contextPath}/logout">Logout</a>
-                </c:when>
-                <c:otherwise>
-                    <a href="${pageContext.request.contextPath}/login">Login</a>
-                    <a href="${pageContext.request.contextPath}/register">Register</a>
-                </c:otherwise>
-            </c:choose>
-        </nav>
-    </header>
+    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
 
     <main>
         <p style="font-size: 0.95rem; margin-bottom: 14px;">
@@ -83,7 +61,11 @@
             </div>
 
             <div>
-                <h4 style="margin-bottom: 6px; color: #354f3b;">Garden Notes & Bio:</h4>
+                <c:if test="${not empty profileUser.preferences}">
+                    <h4 style="margin-bottom: 4px; color: #354f3b;">Gardening Preferences:</h4>
+                    <p style="margin-top: 0; color: #2e3326;"><c:out value="${profileUser.preferences}"/></p>
+                </c:if>
+                <h4 style="margin-bottom: 6px; color: #354f3b;">Garden Notes &amp; Bio:</h4>
                 <p style="white-space: pre-wrap; line-height: 1.6; color: #2e3326;">
                     <c:choose>
                         <c:when test="${not empty profileUser.bio}">

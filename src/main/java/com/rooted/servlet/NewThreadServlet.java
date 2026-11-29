@@ -1,5 +1,6 @@
 package com.rooted.servlet;
 
+import com.rooted.dao.ActivityLogDAO;
 import com.rooted.dao.ForumDAO;
 import com.rooted.dao.ForumThreadDAO;
 import com.rooted.dao.PostDAO;
@@ -28,6 +29,7 @@ public class NewThreadServlet extends HttpServlet {
     private final ForumDAO forumDAO = new ForumDAO();
     private final ForumThreadDAO threadDAO = new ForumThreadDAO();
     private final PostDAO postDAO = new PostDAO();
+    private final ActivityLogDAO logDAO = new ActivityLogDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -110,7 +112,10 @@ public class NewThreadServlet extends HttpServlet {
             Post post = new Post(thread.getId(), userId, body);
             postDAO.save(post);
 
-            response.sendRedirect(request.getContextPath() + "/threads?id=" + thread.getId());
+            String username = (String) session.getAttribute("username");
+            logDAO.log(userId, username, "THREAD_CREATED", "Started discussion '" + title + "'.");
+
+            response.sendRedirect(request.getContextPath() + "/threads?id=" + thread.getId() + "&posted=true");
 
         } catch (NumberFormatException e) {
             request.setAttribute("error", "Invalid discussion board selected.");

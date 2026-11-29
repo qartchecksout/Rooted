@@ -1,5 +1,6 @@
 package com.rooted.servlet;
 
+import com.rooted.dao.ActivityLogDAO;
 import com.rooted.dao.UserDAO;
 import com.rooted.model.User;
 import com.rooted.util.PasswordUtil;
@@ -24,6 +25,7 @@ import java.util.Optional;
 public class LoginServlet extends HttpServlet {
 
     private final UserDAO userDAO = new UserDAO();
+    private final ActivityLogDAO logDAO = new ActivityLogDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -97,11 +99,16 @@ public class LoginServlet extends HttpServlet {
             session.setAttribute("userId", user.getId());
             session.setAttribute("username", user.getUsername());
             session.setAttribute("email", user.getEmail());
+            session.setAttribute("role", user.getRole() != null ? user.getRole() : "GARDENER");
+
+            logDAO.log(user.getId(), user.getUsername(), "USER_LOGIN", "Signed in (" + session.getAttribute("role") + ").");
 
             if (redirect != null && !redirect.isEmpty() && redirect.startsWith("/")) {
                 response.sendRedirect(request.getContextPath() + redirect);
+            } else if ("ADMIN".equalsIgnoreCase((String) session.getAttribute("role"))) {
+                response.sendRedirect(request.getContextPath() + "/admin");
             } else {
-                response.sendRedirect(request.getContextPath() + "/");
+                response.sendRedirect(request.getContextPath() + "/dashboard");
             }
 
         } catch (SQLException e) {

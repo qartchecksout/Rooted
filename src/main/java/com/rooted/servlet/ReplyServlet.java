@@ -1,5 +1,6 @@
 package com.rooted.servlet;
 
+import com.rooted.dao.ActivityLogDAO;
 import com.rooted.dao.PostDAO;
 import com.rooted.model.Post;
 
@@ -21,6 +22,7 @@ import java.sql.SQLException;
 public class ReplyServlet extends HttpServlet {
 
     private final PostDAO postDAO = new PostDAO();
+    private final ActivityLogDAO logDAO = new ActivityLogDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -60,7 +62,10 @@ public class ReplyServlet extends HttpServlet {
             Post post = new Post(threadId, userId, body);
             postDAO.save(post);
 
-            response.sendRedirect(request.getContextPath() + "/threads?id=" + threadId);
+            String username = (String) session.getAttribute("username");
+            logDAO.log(userId, username, "REPLY_POSTED", "Replied to discussion thread #" + threadId + ".");
+
+            response.sendRedirect(request.getContextPath() + "/threads?id=" + threadId + "&replied=true");
 
         } catch (NumberFormatException e) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid thread ID.");

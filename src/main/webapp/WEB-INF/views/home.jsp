@@ -10,27 +10,7 @@
 </head>
 <body>
 
-    <header>
-        <h1>rooted<span>.garden</span></h1>
-        <p>A little corner of the internet where things grow.</p>
-
-        <nav>
-            <a href="${pageContext.request.contextPath}/home"><strong>Home</strong></a>
-            <a href="${pageContext.request.contextPath}/forums">Discussions</a>
-            <a href="${pageContext.request.contextPath}/journals">Garden Journals</a>
-            <a href="${pageContext.request.contextPath}/members">Members</a>
-            <c:choose>
-                <c:when test="${not empty sessionScope.userId}">
-                    <a href="${pageContext.request.contextPath}/profile?id=${sessionScope.userId}">My Profile (<c:out value="${sessionScope.username}"/>)</a>
-                    <a href="${pageContext.request.contextPath}/logout">Logout</a>
-                </c:when>
-                <c:otherwise>
-                    <a href="${pageContext.request.contextPath}/login">Login</a>
-                    <a href="${pageContext.request.contextPath}/register">Register</a>
-                </c:otherwise>
-            </c:choose>
-        </nav>
-    </header>
+    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
 
     <main>
         <section class="welcome">
@@ -90,6 +70,39 @@
             </table>
         </section>
 
+        <section id="tips">
+            <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                <h2>Recent Gardening Tips</h2>
+                <div>
+                    <a href="${pageContext.request.contextPath}/tips" style="margin-right: 10px;">All Tips</a>
+                    <c:if test="${not empty sessionScope.userId}">
+                        <a href="${pageContext.request.contextPath}/tips/new" class="btn" style="font-size: 0.9rem;">+ Share Tip</a>
+                    </c:if>
+                </div>
+            </div>
+            <c:choose>
+                <c:when test="${not empty recentTips}">
+                    <c:forEach var="tip" items="${recentTips}">
+                        <article>
+                            <h3>
+                                <a href="${pageContext.request.contextPath}/tips?id=${tip.id}">
+                                    <c:out value="${tip.title}"/>
+                                </a>
+                            </h3>
+                            <p>
+                                Shared by <strong><c:out value="${tip.authorName}"/></strong> &middot;
+                                <c:out value="${tip.createdAt}"/>
+                            </p>
+                            <p><c:out value="${tip.excerpt}"/></p>
+                        </article>
+                    </c:forEach>
+                </c:when>
+                <c:otherwise>
+                    <p>No gardening tips yet. <a href="${pageContext.request.contextPath}/tips/new">Share the first tip!</a></p>
+                </c:otherwise>
+            </c:choose>
+        </section>
+
         <section id="journals">
             <div style="display: flex; justify-content: space-between; align-items: baseline;">
                 <h2>From the Garden Journals</h2>
@@ -125,7 +138,16 @@
 
         <section id="members">
             <h2>A note from the gardeners</h2>
-            <p>Everyone starts somewhere. Be kind, stay curious, and help someone else's garden grow.</p>
+            <p>
+                <c:choose>
+                    <c:when test="${not empty applicationScope.communityNotice}">
+                        <c:out value="${applicationScope.communityNotice}"/>
+                    </c:when>
+                    <c:otherwise>
+                        Everyone starts somewhere. Be kind, stay curious, and help someone else's garden grow.
+                    </c:otherwise>
+                </c:choose>
+            </p>
         </section>
     </main>
 

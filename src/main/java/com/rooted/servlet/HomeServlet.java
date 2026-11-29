@@ -2,8 +2,10 @@ package com.rooted.servlet;
 
 import com.rooted.dao.ForumDAO;
 import com.rooted.dao.JournalDAO;
+import com.rooted.dao.TipDAO;
 import com.rooted.model.Forum;
 import com.rooted.model.Journal;
+import com.rooted.model.Tip;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -24,6 +26,7 @@ public class HomeServlet extends HttpServlet {
 
     private final ForumDAO forumDAO = new ForumDAO();
     private final JournalDAO journalDAO = new JournalDAO();
+    private final TipDAO tipDAO = new TipDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -32,9 +35,14 @@ public class HomeServlet extends HttpServlet {
         try {
             List<Forum> forums = forumDAO.findAll();
             List<Journal> recentJournals = journalDAO.findAll(5);
+            List<Tip> recentTips = tipDAO.findApproved();
+            if (recentTips.size() > 3) {
+                recentTips = recentTips.subList(0, 3);
+            }
 
             request.setAttribute("forums", forums);
             request.setAttribute("recentJournals", recentJournals);
+            request.setAttribute("recentTips", recentTips);
 
         } catch (SQLException e) {
             getServletContext().log("Failed to load home data from database", e);

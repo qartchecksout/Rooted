@@ -10,27 +10,7 @@
 </head>
 <body>
 
-    <header>
-        <h1>rooted<span>.garden</span></h1>
-        <p>A little corner of the internet where things grow.</p>
-
-        <nav>
-            <a href="${pageContext.request.contextPath}/home">Home</a>
-            <a href="${pageContext.request.contextPath}/forums">Discussions</a>
-            <a href="${pageContext.request.contextPath}/journals"><strong>Garden Journals</strong></a>
-            <a href="${pageContext.request.contextPath}/members">Members</a>
-            <c:choose>
-                <c:when test="${not empty sessionScope.userId}">
-                    <a href="${pageContext.request.contextPath}/profile?id=${sessionScope.userId}">My Profile</a>
-                    <a href="${pageContext.request.contextPath}/logout">Logout</a>
-                </c:when>
-                <c:otherwise>
-                    <a href="${pageContext.request.contextPath}/login">Login</a>
-                    <a href="${pageContext.request.contextPath}/register">Register</a>
-                </c:otherwise>
-            </c:choose>
-        </nav>
-    </header>
+    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
 
     <main>
         <p style="font-size: 0.95rem; margin-bottom: 12px;">

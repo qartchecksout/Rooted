@@ -16,6 +16,8 @@ public class User {
     private String        email;
     private String        passwordHash;   // BCrypt hash — never plain text
     private String        bio;
+    private String        preferences;    // Gardening zone / style / preferences
+    private String        role;           // ADMIN or GARDENER
     private LocalDateTime createdAt;
 
     // --- Constructors ---
@@ -45,6 +47,12 @@ public class User {
 
     public String getBio()                    { return bio; }
     public void setBio(String bio)            { this.bio = bio; }
+
+    public String getPreferences()                    { return preferences; }
+    public void setPreferences(String preferences)    { this.preferences = preferences; }
+
+    public String getRole()                   { return role; }
+    public void setRole(String role)          { this.role = role; }
 
     public LocalDateTime getCreatedAt()                   { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt)     { this.createdAt = createdAt; }

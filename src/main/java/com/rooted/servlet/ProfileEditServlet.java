@@ -1,5 +1,6 @@
 package com.rooted.servlet;
 
+import com.rooted.dao.ActivityLogDAO;
 import com.rooted.dao.UserDAO;
 import com.rooted.model.User;
 
@@ -22,6 +23,7 @@ import java.util.Optional;
 public class ProfileEditServlet extends HttpServlet {
 
     private final UserDAO userDAO = new UserDAO();
+    private final ActivityLogDAO logDAO = new ActivityLogDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -62,12 +64,16 @@ public class ProfileEditServlet extends HttpServlet {
         }
 
         int userId = (Integer) session.getAttribute("userId");
+        String username = (String) session.getAttribute("username");
         String bio = request.getParameter("bio");
+        String preferences = request.getParameter("preferences");
 
         bio = (bio != null) ? bio.trim() : "";
+        preferences = (preferences != null) ? preferences.trim() : "";
 
         try {
-            userDAO.updateBio(userId, bio);
+            userDAO.updateProfile(userId, bio, preferences);
+            logDAO.log(userId, username, "PROFILE_UPDATED", "Updated garden profile bio and preferences.");
             response.sendRedirect(request.getContextPath() + "/profile?id=" + userId + "&updated=true");
 
         } catch (SQLException e) {

@@ -10,19 +10,7 @@
 </head>
 <body>
 
-    <header>
-        <h1>rooted<span>.garden</span></h1>
-        <p>A little corner of the internet where things grow.</p>
-
-        <nav>
-            <a href="${pageContext.request.contextPath}/home">Home</a>
-            <a href="${pageContext.request.contextPath}/forums">Discussions</a>
-            <a href="${pageContext.request.contextPath}/journals">Garden Journals</a>
-            <a href="${pageContext.request.contextPath}/members">Members</a>
-            <a href="${pageContext.request.contextPath}/profile?id=${sessionScope.userId}"><strong>My Profile</strong></a>
-            <a href="${pageContext.request.contextPath}/logout">Logout</a>
-        </nav>
-    </header>
+    <%@ include file="/WEB-INF/views/fragments/header.jspf" %>
 
     <main>
         <p style="font-size: 0.95rem; margin-bottom: 12px;">
@@ -53,6 +41,13 @@
                     <input type="email" id="email" class="form-control" value="<c:out value='${user.email}'/>" disabled
                            style="background: #ece8dc; color: #666;">
                     <small style="color: #666;">Registered account email.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="preferences">Gardening Preferences / Zone:</label>
+                    <input type="text" id="preferences" name="preferences" class="form-control"
+                           placeholder="e.g. Zone 7b · Organic veggies · Container herbs"
+                           value="<c:out value='${user.preferences}'/>">
                 </div>
 
                 <div class="form-group">

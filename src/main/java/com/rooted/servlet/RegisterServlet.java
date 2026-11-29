@@ -1,5 +1,7 @@
 package com.rooted.servlet;
 
+import com.rooted.dao.ActivityLogDAO;
+import com.rooted.dao.SettingDAO;
 import com.rooted.exception.DataAccessException;
 import com.rooted.exception.ValidationException;
 import com.rooted.model.User;
@@ -24,6 +26,8 @@ public class RegisterServlet extends AbstractBaseServlet {
     private static final String REGISTER_VIEW = "/WEB-INF/views/register.jsp";
 
     private final AuthService authService;
+    private final SettingDAO settingDAO = new SettingDAO();
+    private final ActivityLogDAO logDAO = new ActivityLogDAO();
 
     public RegisterServlet() {
         this(new AuthServiceImpl());
@@ -42,12 +46,22 @@ public class RegisterServlet extends AbstractBaseServlet {
             return;
         }
 
+        if (!"true".equalsIgnoreCase(settingDAO.getValue("registration_open", "true"))) {
+            request.setAttribute("error", "New registrations are currently paused by an administrator.");
+        }
+
         request.getRequestDispatcher(REGISTER_VIEW).forward(request, response);
     }
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+
+        if (!"true".equalsIgnoreCase(settingDAO.getValue("registration_open", "true"))) {
+            forwardWithError(request, response, REGISTER_VIEW,
+                    "New registrations are currently paused by an administrator.");
+            return;
+        }
 
         String username = trimParam(request, "username");
         String email = trimParam(request, "email");
@@ -62,7 +76,8 @@ public class RegisterServlet extends AbstractBaseServlet {
         try {
             User newUser = authService.register(username, email, password, confirmPassword, bio);
             establishAuthenticatedSession(request, newUser);
-            redirectTo(request, response, "/");
+            logDAO.log(newUser.getId(), newUser.getUsername(), "USER_REGISTERED", "Joined the Rooted community.");
+            redirectTo(request, response, "/dashboard");
 
         } catch (ValidationException e) {
             forwardWithError(request, response, REGISTER_VIEW, e.getMessage());

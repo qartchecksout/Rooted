@@ -18,4 +18,6 @@ public interface ProfileService extends ReadService<User> {
     List<Journal> getMemberJournals(int userId);
 
     void updateBio(int userId, String bio);
+
+    void updateProfile(int userId, String bio, String preferences);
 }

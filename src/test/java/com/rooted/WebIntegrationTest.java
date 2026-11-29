@@ -196,6 +196,120 @@ class WebIntegrationTest {
         assertTrue(postLogoutAccess.headers().firstValue("Location").orElse("").contains("/login"));
     }
 
+    @Test
+    void gardenerAndAdminWorkflowsIntegration() throws Exception {
+        // 1. Gardener logs in and accesses Dashboard + Projects
+        HttpResponse<String> gLogin = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl + "/login"))
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .POST(HttpRequest.BodyPublishers.ofString(formBody(MapEntries.of(
+                                "usernameOrEmail", "FernAndFound",
+                                "password", "garden123"
+                        ))))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(302, gLogin.statusCode());
+        String gCookie = gLogin.headers().allValues("Set-Cookie").stream()
+                .filter(c -> c.startsWith("ROOTED_JSESSIONID="))
+                .findFirst().orElseThrow().split(";", 2)[0];
+
+        // Non-admin blocked from /admin (403)
+        HttpResponse<String> adminDenied = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl + "/admin"))
+                        .header("Cookie", gCookie).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(403, adminDenied.statusCode());
+
+        // Gardener Dashboard loads & Projects form includes CSRF token
+        HttpResponse<String> dash = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl + "/dashboard"))
+                        .header("Cookie", gCookie).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, dash.statusCode());
+        assertTrue(dash.body().contains("Gardener Dashboard"));
+
+        HttpResponse<String> newProjPage = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl + "/projects/new"))
+                        .header("Cookie", gCookie).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, newProjPage.statusCode());
+        String gCsrf = extractCsrfToken(newProjPage.body());
+        assertNotNull(gCsrf);
+
+        // POST /projects/new without CSRF fails with 403
+        HttpResponse<String> projNoCsrf = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl + "/projects/new"))
+                        .header("Cookie", gCookie)
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .POST(HttpRequest.BodyPublishers.ofString(formBody(MapEntries.of(
+                                "title", "Blocked",
+                                "description", "Missing token",
+                                "progressPercent", "10"
+                        ))))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(403, projNoCsrf.statusCode());
+
+        // POST /projects/new with CSRF succeeds (302)
+        HttpResponse<String> projOk = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl + "/projects/new"))
+                        .header("Cookie", gCookie)
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .POST(HttpRequest.BodyPublishers.ofString(formBody(MapEntries.of(
+                                "csrfToken", gCsrf,
+                                "title", "Herb Spiral",
+                                "description", "Building a stone herb spiral in the yard.",
+                                "status", "In Progress",
+                                "progressPercent", "40"
+                        ))))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(302, projOk.statusCode());
+        assertTrue(projOk.headers().firstValue("Location").orElse("").contains("/projects?created=true"));
+
+        // 2. Admin logs in, views /admin, approves pending tip, saves settings
+        HttpResponse<String> aLogin = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl + "/login"))
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .POST(HttpRequest.BodyPublishers.ofString(formBody(MapEntries.of(
+                                "usernameOrEmail", "admin",
+                                "password", "admin123"
+                        ))))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(302, aLogin.statusCode());
+        assertTrue(aLogin.headers().firstValue("Location").orElse("").endsWith("/admin"));
+        String aCookie = aLogin.headers().allValues("Set-Cookie").stream()
+                .filter(c -> c.startsWith("ROOTED_JSESSIONID="))
+                .findFirst().orElseThrow().split(";", 2)[0];
+
+        HttpResponse<String> adminDash = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl + "/admin"))
+                        .header("Cookie", aCookie).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, adminDash.statusCode());
+        assertTrue(adminDash.body().contains("Admin Dashboard"));
+        assertTrue(adminDash.body().contains("Cinnamon Powder"));
+        String aCsrf = extractCsrfToken(adminDash.body());
+        assertNotNull(aCsrf);
+
+        HttpResponse<String> saveSettings = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl + "/admin/settings"))
+                        .header("Cookie", aCookie)
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .POST(HttpRequest.BodyPublishers.ofString(formBody(MapEntries.of(
+                                "csrfToken", aCsrf,
+                                "site_title", "Rooted — A Gardening Community",
+                                "community_notice", "Happy growing!",
+                                "registration_open", "true",
+                                "require_tip_approval", "true"
+                        ))))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(302, saveSettings.statusCode());
+        assertTrue(saveSettings.headers().firstValue("Location").orElse("").contains("settingsSaved=true"));
+    }
+
     private static String extractCsrfToken(String html) {
         Matcher m = Pattern.compile("name=\"csrfToken\"\\s+value=\"([^\"]+)\"").matcher(html);
         return m.find() ? m.group(1) : null;

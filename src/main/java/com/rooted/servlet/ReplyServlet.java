@@ -1,5 +1,6 @@
 package com.rooted.servlet;
 
+import com.rooted.dao.ActivityLogDAO;
 import com.rooted.exception.DataAccessException;
 import com.rooted.exception.ResourceNotFoundException;
 import com.rooted.exception.ValidationException;
@@ -10,6 +11,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 
@@ -21,6 +23,7 @@ import java.io.IOException;
 public class ReplyServlet extends AbstractBaseServlet {
 
     private final ForumService forumService;
+    private final ActivityLogDAO logDAO = new ActivityLogDAO();
 
     public ReplyServlet() {
         this(new ForumServiceImpl());
@@ -62,7 +65,12 @@ public class ReplyServlet extends AbstractBaseServlet {
             }
 
             forumService.addReply(threadId, userId, body);
-            redirectTo(request, response, "/threads?id=" + threadId);
+
+            HttpSession session = request.getSession(false);
+            String username = session != null ? (String) session.getAttribute("username") : "member";
+            logDAO.log(userId, username, "REPLY_POSTED", "Replied to discussion thread #" + threadId + ".");
+
+            redirectTo(request, response, "/threads?id=" + threadId + "&replied=true");
 
         } catch (NumberFormatException | ValidationException e) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid thread ID or reply.");

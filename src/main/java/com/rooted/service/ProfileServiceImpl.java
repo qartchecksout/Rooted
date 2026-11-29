@@ -63,4 +63,16 @@ public class ProfileServiceImpl extends AbstractBaseService implements ProfileSe
             throw new ResourceNotFoundException("Member profile not found.");
         }
     }
+
+    @Override
+    public void updateProfile(int userId, String bio, String preferences) {
+        requirePositiveId(userId, "Authenticated user is required.");
+        String cleanBio = normalize(bio);
+        String cleanPrefs = normalize(preferences);
+        boolean updated = executeQuery(() -> userDAO.updateProfile(userId, cleanBio, cleanPrefs),
+                "Failed to update profile. Please try again.");
+        if (!updated) {
+            throw new ResourceNotFoundException("Member profile not found.");
+        }
+    }
 }

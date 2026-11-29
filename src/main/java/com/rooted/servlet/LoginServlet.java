@@ -1,5 +1,6 @@
 package com.rooted.servlet;
 
+import com.rooted.dao.ActivityLogDAO;
 import com.rooted.exception.AuthenticationException;
 import com.rooted.exception.DataAccessException;
 import com.rooted.exception.ValidationException;
@@ -19,7 +20,8 @@ import java.util.Optional;
 /**
  * Handles member authentication.
  * GET: Displays login form.
- * POST: Verifies credentials, initializes session, and redirects to safe local destination or home.
+ * POST: Verifies credentials via AuthService, rotates session & CSRF token,
+ *       and redirects to safe local destination or dashboard.
  */
 @WebServlet("/login")
 public class LoginServlet extends AbstractBaseServlet {
@@ -27,6 +29,7 @@ public class LoginServlet extends AbstractBaseServlet {
     private static final String LOGIN_VIEW = "/WEB-INF/views/login.jsp";
 
     private final AuthService authService;
+    private final ActivityLogDAO logDAO = new ActivityLogDAO();
 
     public LoginServlet() {
         this(new AuthServiceImpl());
@@ -45,7 +48,6 @@ public class LoginServlet extends AbstractBaseServlet {
             return;
         }
 
-        // Only carry forward validated, application-local redirect targets
         Optional<String> safeRedirect = RedirectUtil.resolveSafeRedirect(request.getParameter("redirect"));
         safeRedirect.ifPresent(target -> request.setAttribute("redirect", target));
 
@@ -67,9 +69,17 @@ public class LoginServlet extends AbstractBaseServlet {
         try {
             User user = authService.authenticate(usernameOrEmail, password);
             establishAuthenticatedSession(request, user);
+            logDAO.log(user.getId(), user.getUsername(), "USER_LOGIN",
+                    "Signed in (" + (user.getRole() != null ? user.getRole() : "GARDENER") + ").");
 
-            String destination = RedirectUtil.buildSafeRedirectUrl(request, rawRedirect);
-            response.sendRedirect(destination);
+            if (rawRedirect != null && !rawRedirect.isBlank()) {
+                String destination = RedirectUtil.buildSafeRedirectUrl(request, rawRedirect);
+                response.sendRedirect(destination);
+            } else if ("ADMIN".equalsIgnoreCase(user.getRole())) {
+                redirectTo(request, response, "/admin");
+            } else {
+                redirectTo(request, response, "/dashboard");
+            }
 
         } catch (ValidationException | AuthenticationException e) {
             forwardWithError(request, response, LOGIN_VIEW, e.getMessage());

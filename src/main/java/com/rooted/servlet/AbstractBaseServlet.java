@@ -43,6 +43,7 @@ public abstract class AbstractBaseServlet extends HttpServlet {
         session.setAttribute("userId", user.getId());
         session.setAttribute("username", user.getUsername());
         session.setAttribute("email", user.getEmail());
+        session.setAttribute("role", user.getRole() != null ? user.getRole() : "GARDENER");
         CsrfUtil.rotateToken(session);
         return session;
     }

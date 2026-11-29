@@ -13,6 +13,8 @@ public class User extends BaseEntity {
     private String email;
     private String passwordHash;   // BCrypt hash — never plain text
     private String bio;
+    private String preferences;    // Gardening zone / preferences
+    private String role;           // ADMIN or GARDENER
 
     public User() {}
 
@@ -21,6 +23,7 @@ public class User extends BaseEntity {
         this.username = username;
         this.email = email;
         this.passwordHash = passwordHash;
+        this.role = "GARDENER";
     }
 
     @Override
@@ -39,6 +42,12 @@ public class User extends BaseEntity {
 
     public String getBio() { return bio; }
     public void setBio(String bio) { this.bio = bio; }
+
+    public String getPreferences() { return preferences; }
+    public void setPreferences(String preferences) { this.preferences = preferences; }
+
+    public String getRole() { return role; }
+    public void setRole(String role) { this.role = role; }
 
     @Override
     public String toString() {

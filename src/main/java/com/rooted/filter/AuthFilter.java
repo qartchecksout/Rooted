@@ -17,7 +17,7 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Filter that protects routes requiring an authenticated member session.
- * If not logged in, redirects to /login with the intended redirect URL.
+ * Mapped in web.xml so it runs before CsrfFilter.
  */
 public class AuthFilter implements Filter {
 

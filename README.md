@@ -24,19 +24,23 @@ Wait a few seconds for it to start, then open:
 > **How it works automatically:**
 > - Uses the included **Maven Wrapper** (`mvnw` / `mvnw.cmd`) and **Embedded Tomcat 10.1** — no manual Maven or Tomcat installation required.
 > - Automatically uses **MySQL** if configured, or seamlessly falls back to an **Embedded Local Database (H2 in MySQL mode)** and auto-creates all tables & starter posts on first launch.
-> - A starter account (`FernAndFound` / `garden123`) is pre-seeded on a fresh database, or you can register your own account right on `/register`.
+> - Starter accounts are pre-seeded on a fresh database:
+>   - **Gardener:** `FernAndFound` / `garden123`
+>   - **Admin:** `admin` / `admin123`
+> - Or register your own Gardener account right on `/register`.
 
 ---
 
 ## 🌻 Features
 
-- **Discussion Boards (Forums)**: Browse categorized boards (*The Potting Shed*, *Plant SOS*, *Show Your Patch*) and recent discussions across all boards with dynamic topic & reply counts.
-- **Topics & Replies**: Start discussions with a board selector; reply to ongoing conversations with chronological message ordering and Original Poster (OP) badges.
-- **Garden Journals**: Write, browse, and read personal garden logs, harvest notes, and planting observations with formatted excerpts.
-- **Member Authentication**: Secure registration and login using **BCrypt** password hashing (cost factor 12) and session fixation protection.
-- **Route Authorization (`AuthFilter`)**: Redirects guests attempting to post or write journals to the login page and returns them after sign-in.
-- **Member Directory & Profiles**: Public member directory with join dates and bios; member profile pages displaying their discussions and journals, plus bio editing.
-- **Custom Themed Error Pages**: Styled 404 (Not Found) and 500 (Internal Server Error) views configured via `web.xml`.
+- **Role-Based Dashboards (`GARDENER` & `ADMIN`)**: Dedicated **Gardener Dashboard** (`/dashboard`) and protected **Admin Dashboard** (`/admin`).
+- **Gardening Tip Sharing**: Share gardening tips with photo uploads or image URLs, edit/delete your tips, and browse community-approved tips (`/tips`).
+- **Personal Gardening Projects**: Create, track progress (0–100%), and update stages (*Planning*, *In Progress*, *Completed*) for personal gardening projects (`/projects`).
+- **Discussion Boards & Replies**: Browse categorized boards (*The Potting Shed*, *Plant SOS*, *Show Your Patch*), start topics, and post replies with confirmation banners (`/forums`).
+- **Garden Journals**: Write, browse, and read personal garden logs and planting observations (`/journals`).
+- **Member Profiles & Preferences**: Public directory (`/members`), profile pages (`/profile`), and editable bio & gardening preferences (`/profile/edit`).
+- **Admin Management & Moderation**: Create/edit/delete user accounts & roles, approve or reject pending tips, manage system settings, and monitor recent activity logs & alerts (`/admin`).
+- **Authentication & Error Pages**: BCrypt password hashing, session fixation protection, `AuthFilter`, `AdminFilter`, and custom 403/404/500 pages.
 
 ---
 
@@ -84,10 +88,13 @@ Then open **[http://localhost:8080/rooted/](http://localhost:8080/rooted/)**.
 |---|---|
 | **Homepage** | [http://localhost:8080/rooted/](http://localhost:8080/rooted/) |
 | **Discussion Boards** | [http://localhost:8080/rooted/forums](http://localhost:8080/rooted/forums) |
+| **Gardening Tips** | [http://localhost:8080/rooted/tips](http://localhost:8080/rooted/tips) |
 | **Garden Journals** | [http://localhost:8080/rooted/journals](http://localhost:8080/rooted/journals) |
 | **Community Members** | [http://localhost:8080/rooted/members](http://localhost:8080/rooted/members) |
-| **Register** | [http://localhost:8080/rooted/register](http://localhost:8080/rooted/register) |
-| **Login** | [http://localhost:8080/rooted/login](http://localhost:8080/rooted/login) |
+| **Gardener Dashboard** | [http://localhost:8080/rooted/dashboard](http://localhost:8080/rooted/dashboard) |
+| **My Gardening Projects** | [http://localhost:8080/rooted/projects](http://localhost:8080/rooted/projects) |
+| **Admin Dashboard** | [http://localhost:8080/rooted/admin](http://localhost:8080/rooted/admin) |
+| **Register / Login** | [http://localhost:8080/rooted/register](http://localhost:8080/rooted/register) / [http://localhost:8080/rooted/login](http://localhost:8080/rooted/login) |
 
 ---
 

@@ -24,7 +24,18 @@ public class CsrfFilter implements Filter {
             "/threads/new",
             "/reply",
             "/journals/new",
-            "/profile/edit"
+            "/profile/edit",
+            "/tips/new",
+            "/tips/edit",
+            "/tips/delete",
+            "/projects/new",
+            "/projects/edit",
+            "/projects/delete",
+            "/admin/users/create",
+            "/admin/users/edit",
+            "/admin/users/delete",
+            "/admin/moderate",
+            "/admin/settings"
     );
 
     @Override

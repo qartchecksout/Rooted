@@ -64,6 +64,8 @@ class ServiceAndTransactionTest {
                     "email VARCHAR(150) NOT NULL UNIQUE, " +
                     "password_hash VARCHAR(255) NOT NULL, " +
                     "bio TEXT DEFAULT NULL, " +
+                    "preferences VARCHAR(255) DEFAULT NULL, " +
+                    "role VARCHAR(20) NOT NULL DEFAULT 'GARDENER', " +
                     "created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)");
             stmt.execute("CREATE TABLE IF NOT EXISTS forums (" +
                     "id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, " +

@@ -14,7 +14,7 @@
         <welcome-file>index.jsp</welcome-file>
     </welcome-file-list>
 
-    <!-- Security Filters (ordered: AuthFilter before CsrfFilter) -->
+    <!-- Security Filters (ordered: AuthFilter -> AdminFilter -> CsrfFilter) -->
     <filter>
         <filter-name>AuthFilter</filter-name>
         <filter-class>com.rooted.filter.AuthFilter</filter-class>
@@ -25,6 +25,24 @@
         <url-pattern>/reply</url-pattern>
         <url-pattern>/journals/new</url-pattern>
         <url-pattern>/profile/edit</url-pattern>
+        <url-pattern>/tips/new</url-pattern>
+        <url-pattern>/tips/edit</url-pattern>
+        <url-pattern>/tips/delete</url-pattern>
+        <url-pattern>/projects</url-pattern>
+        <url-pattern>/projects/new</url-pattern>
+        <url-pattern>/projects/edit</url-pattern>
+        <url-pattern>/projects/delete</url-pattern>
+        <url-pattern>/dashboard</url-pattern>
+    </filter-mapping>
+
+    <filter>
+        <filter-name>AdminFilter</filter-name>
+        <filter-class>com.rooted.filter.AdminFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>AdminFilter</filter-name>
+        <url-pattern>/admin</url-pattern>
+        <url-pattern>/admin/*</url-pattern>
     </filter-mapping>
 
     <filter>

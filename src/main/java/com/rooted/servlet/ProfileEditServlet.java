@@ -1,5 +1,6 @@
 package com.rooted.servlet;
 
+import com.rooted.dao.ActivityLogDAO;
 import com.rooted.exception.DataAccessException;
 import com.rooted.exception.ResourceNotFoundException;
 import com.rooted.exception.ValidationException;
@@ -11,12 +12,13 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 import java.util.Optional;
 
 /**
- * Controller for allowing a member to edit their personal bio and garden notes.
+ * Controller for allowing a member to edit their personal bio and gardening preferences.
  * Protected by AuthFilter and CsrfFilter.
  */
 @WebServlet("/profile/edit")
@@ -25,6 +27,7 @@ public class ProfileEditServlet extends AbstractBaseServlet {
     private static final String EDIT_PROFILE_VIEW = "/WEB-INF/views/edit_profile.jsp";
 
     private final ProfileService profileService;
+    private final ActivityLogDAO logDAO = new ActivityLogDAO();
 
     public ProfileEditServlet() {
         this(new ProfileServiceImpl());
@@ -71,16 +74,23 @@ public class ProfileEditServlet extends AbstractBaseServlet {
         }
 
         String bio = trimParam(request, "bio");
+        String preferences = trimParam(request, "preferences");
 
         try {
-            profileService.updateBio(userId, bio);
+            profileService.updateProfile(userId, bio, preferences);
+
+            HttpSession session = request.getSession(false);
+            String username = session != null ? (String) session.getAttribute("username") : "member";
+            logDAO.log(userId, username, "PROFILE_UPDATED", "Updated garden profile bio and preferences.");
+
             redirectTo(request, response, "/profile?id=" + userId + "&updated=true");
 
         } catch (ValidationException | ResourceNotFoundException | DataAccessException e) {
-            getServletContext().log("Failed to update user bio", e);
+            getServletContext().log("Failed to update user profile", e);
             try {
                 profileService.findById(userId).ifPresent(user -> {
                     user.setBio(bio);
+                    user.setPreferences(preferences);
                     request.setAttribute("user", user);
                 });
             } catch (DataAccessException ignored) {
